@@ -36,6 +36,18 @@ public class VerificaCliente {
 
     // ------------------------------------------------------------------ salas
 
+    /**
+     * Datas calculadas, e nao escritas a mao.
+     *
+     * Uma data fixa vira passado com o tempo, e aí o teste passa a medir
+     * outra coisa: "2026-12-01" era futuro quando foi escrito e, no dia
+     * seguinte ao prazo, fez a conferencia da disponibilidade falhar sozinha
+     * -- a tela passou a dizer "estava LIVRE", corretamente, sobre um dia que
+     * ja tinha passado. O teste e que estava velho.
+     */
+    static final String FUTURO = java.time.LocalDate.now().plusDays(7).toString();
+    static final String FUTURO_2 = java.time.LocalDate.now().plusDays(14).toString();
+
     static void requisicoesDeSala() {
         System.out.println("\n-- requisicoes de sala --");
 
@@ -233,7 +245,7 @@ public class VerificaCliente {
 
         // Item b: check_availability leva sala, dia e o recorte de horario.
         JsonObject disp = PainelReservas.requisicaoDeDisponibilidade(TOKEN, " 7 ",
-                "2026-12-01", "13:00", "14:40");
+                FUTURO, "13:00", "14:40");
         confere("check_availability leva op, token, sala, data e horario",
                 disp.keySet().equals(java.util.Set.of(
                         "op", "token", "room_id", "date", "start_time", "end_time")));
@@ -241,7 +253,7 @@ public class VerificaCliente {
                 "7".equals(texto(disp, "room_id")));
 
         // Item d: create_reservation leva tambem assunto e participantes.
-        JsonObject nova = PainelReservas.requisicaoDeReserva(TOKEN, "7", "2026-12-01",
+        JsonObject nova = PainelReservas.requisicaoDeReserva(TOKEN, "7", FUTURO,
                 "13:00", "14:40", "Reuniao de projeto", "6");
         confere("create_reservation leva as sete chaves do protocolo",
                 nova.keySet().equals(java.util.Set.of(
@@ -264,9 +276,9 @@ public class VerificaCliente {
         // Regra 2.14: filtro nao preenchido e OMITIDO, e nao mandado vazio --
         // "" responderia 400, e a tela ficaria sem listagem nenhuma.
         JsonObject filtrada = PainelReservas.requisicaoDeListagem(TOKEN, false,
-                "2026-12-01", " 7 ");
+                FUTURO, " 7 ");
         confere("os filtros preenchidos viajam, ja aparados",
-                "2026-12-01".equals(texto(filtrada, "date"))
+                FUTURO.equals(texto(filtrada, "date"))
                         && "7".equals(texto(filtrada, "room_id")));
         confere("filtro em branco nao vira chave vazia (regra 2.14)",
                 !PainelReservas.requisicaoDeListagem(TOKEN, false, "", "9").has("date"));
@@ -274,14 +286,14 @@ public class VerificaCliente {
         // Item e: a alteracao leva as seis chaves alteraveis, inclusive as
         // duas que so existem desde a v2.10 (regra 9.10).
         JsonObject alteracao = PainelReservas.requisicaoDeAlteracao(TOKEN, " 27 ", "9",
-                "2026-12-08", "", "13:50", "", "4");
+                FUTURO_2, "", "13:50", "", "4");
         confere("update_reservation leva as oito chaves do protocolo",
                 alteracao.keySet().equals(java.util.Set.of(
                         "op", "token", "reservation_id", "room_id", "date",
                         "start_time", "end_time", "topic", "participants")));
         confere("a troca de sala e de dia viaja (regra 9.10, v2.10)",
                 "9".equals(texto(alteracao, "room_id"))
-                        && "2026-12-08".equals(texto(alteracao, "date")));
+                        && FUTURO_2.equals(texto(alteracao, "date")));
         // Campo apagado vira "", que o protocolo le como "nao alterar" -- e
         // nao some da requisicao, para o formato ser sempre o mesmo.
         confere("campo apagado viaja como \"\" (nao alterar)",
@@ -302,7 +314,7 @@ public class VerificaCliente {
         JsonObject respostaLivre = new JsonObject();
         respostaLivre.addProperty("available", "true");
         respostaLivre.addProperty("room_id", "7");
-        respostaLivre.addProperty("date", "2026-12-01");
+        respostaLivre.addProperty("date", FUTURO);
         respostaLivre.addProperty("start_time", "13:00");
         respostaLivre.addProperty("end_time", "14:40");
         String frase = PainelReservas.textoDaDisponibilidade(respostaLivre);
@@ -511,7 +523,7 @@ public class VerificaCliente {
         sala.addProperty("name", nome);
         sala.addProperty("capacity", capacidade);
         sala.addProperty("room_status", estado);
-        sala.addProperty("date", "2027-01-05");
+        sala.addProperty("date", FUTURO);
         com.google.gson.JsonArray agenda = new com.google.gson.JsonArray();
         JsonObject horario = new JsonObject();
         horario.addProperty("slot", slot);
